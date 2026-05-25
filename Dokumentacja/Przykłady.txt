@@ -8,9 +8,9 @@ True:
 3. Sonda DART NASA w 2022 roku zmieniła trajektorię planetoidy Dimorphos w ramach testu obrony planetarnej.
 
 True:
-https://www.reuters.com/world/pope-leo-apologises-churchs-historic-role-slavery-2026-05-25/
-https://www.reuters.com/business/energy/oil-falls-more-than-4-us-iran-remain-odds-over-peace-deal-2026-05-24/
-https://www.reuters.com/world/europe/russia-says-magnetic-mines-found-tanker-ust-luga-port-2026-05-25/
+https://apnews.com/article/china-serbia-beijing-aleksandar-vucic-protests-f1a163f765238039e00537e7ab494804
+https://apnews.com/article/memorial-day-meaning-origin-2e6085ce93ea0c0e46e1ff1e095ba860
+https://apnews.com/video/send-off-ceremony-held-for-astronauts-in-jiuquan-ahead-of-the-launch-of-shenzhou-23-f075217f249447e3931267801e9e669e
 Fake:
 https://theonion.com/openai-announces-construction-of-new-data-center-on-top-of-sick-child/
 https://theonion.com/trump-requests-1-2-trillion-to-have/

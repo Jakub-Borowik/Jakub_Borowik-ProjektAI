@@ -1,0 +1,7 @@
+[wiki_fact]
+Embedder: sentence-transformers/all-MiniLM-L6-v2
+Accuracy: 0.6667
+Precision: 0.6792
+Recall: 0.9730
+F1-Score: 0.8000
+ROC-AUC: 0.6244

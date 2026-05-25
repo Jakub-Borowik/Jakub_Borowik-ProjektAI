@@ -24,5 +24,6 @@
 \contentsline {subsection}{\numberline {9.3}Format wejściowy i mapowanie etykiet}{13}{}%
 \contentsline {subsection}{\numberline {9.4}Dataset LIAR/LIAR2 (TSV lub CSV)}{14}{}%
 \contentsline {subsection}{\numberline {9.5}Model z embeddingami semantycznymi}{14}{}%
-\contentsline {subsection}{\numberline {9.6}Procedura treningu z Wikipedią i zbiorami fact-checkingowymi}{14}{}%
-\contentsline {subsection}{\numberline {9.7}Co jeszcze poprawia skuteczność}{15}{}%
+\contentsline {subsection}{\numberline {9.6}Wersja embeddingowa z Wikipedią (wiki\_fact)}{14}{}%
+\contentsline {subsection}{\numberline {9.7}Procedura treningu z Wikipedią i zbiorami fact-checkingowymi}{17}{}%
+\contentsline {subsection}{\numberline {9.8}Co jeszcze poprawia skuteczność}{18}{}%

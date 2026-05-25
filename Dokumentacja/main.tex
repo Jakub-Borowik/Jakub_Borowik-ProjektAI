@@ -9,6 +9,7 @@
 \usepackage{listings}
 \usepackage{xcolor}
 \usepackage{booktabs}
+\usepackage{placeins}
 
 \lstset{
     basicstyle=\ttfamily\small,
@@ -399,6 +400,40 @@ pants-fire / pants on fire -> 1
 \subsection{Model z embeddingami semantycznymi}
 W trybie embeddingów tekst jest kodowany przez \textit{sentence-transformers} (np. \texttt{all-MiniLM-L6-v2}) do wektora semantycznego, który następnie klasyfikowany jest przez MLP. Metryki z tego trybu zapisywane są w pliku \texttt{metryki\_embedding\_<tag>.txt}, a wykresy diagnostyczne w katalogu \texttt{Dokumentacja/figures/embed\_<tag>}.
 
+\subsection{Wersja embeddingowa z Wikipedią (wiki\_fact)}
+Model embeddingowy \texttt{wiki\_fact} został wytrenowany na zbiorze powstałym z ETL, gdzie treści z Wikipedii pełnią rolę klasy \textit{TRUE}, a dane fact-checkingowe dostarczają klasy \textit{FAKE}. Jest to wariant, który ma lepiej generalizować do rzeczywistych tekstów, ponieważ uczy się na dużych, naturalnych fragmentach treści. Wykresy poniżej pokazują przebieg uczenia, macierz pomyłek, krzywe ROC/PR oraz projekcję PCA dla tego wariantu.
+Osiągnięte metryki dla \texttt{wiki\_fact}: Accuracy = 0.6667, Precision = 0.6792, Recall = 0.9730, F1-Score = 0.8000, ROC-AUC = 0.6244.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/embed_wiki_fact/1_learning_curves.png}
+    \caption{Krzywe uczenia dla wariantu embeddingowego wiki\_fact.}
+    \label{fig:wiki_fact_learning}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/embed_wiki_fact/2_confusion_matrix.png}
+    \caption{Macierz pomyłek dla wariantu embeddingowego wiki\_fact.}
+    \label{fig:wiki_fact_cm}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/embed_wiki_fact/3_roc_pr_curves.png}
+    \caption{Krzywe ROC i Precision-Recall dla wariantu embeddingowego wiki\_fact.}
+    \label{fig:wiki_fact_roc_pr}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/embed_wiki_fact/4_feature_space_pca.png}
+    \caption{Rzutowanie PCA dla wariantu embeddingowego wiki\_fact.}
+    \label{fig:wiki_fact_pca}
+\end{figure}
+
+\FloatBarrier
+
 \subsection{Procedura treningu z Wikipedią i zbiorami fact-checkingowymi}
 Rekomendowana procedura uczenia z wykorzystaniem Wikipedii i danych fact-checkingowych składa się z trzech kroków:
 \begin{itemize}
@@ -441,6 +476,7 @@ python main.py --mode train_embed --dataset-dir data/processed \
     --epochs 200 --batch-size 32 --embed-tag wiki_fact
 \end{verbatim}
 
+\clearpage
 \subsection{Co jeszcze poprawia skuteczność}
 \begin{itemize}
         \item Zwiększenie skali danych (dziesiątki tysięcy rekordów) i balans klas w zbiorze treningowym.

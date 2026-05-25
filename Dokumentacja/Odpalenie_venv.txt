@@ -1,0 +1,5 @@
+cd C:\Users\qbast\Desktop\Jakub_Borowik-ProjektAI\Kod_Zrodlowy
+.\venv\Scripts\Activate.ps1
+
+Przy problemach:
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass

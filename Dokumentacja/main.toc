@@ -1,0 +1,28 @@
+\babel@toc {nil}{}\relax 
+\contentsline {section}{\numberline {1}Wstęp i Cel Projektu}{3}{}%
+\contentsline {section}{\numberline {2}Specyfikacja Danych i Cech Lingwistycznych}{3}{}%
+\contentsline {section}{\numberline {3}Architektura Sieci Neuronowej}{3}{}%
+\contentsline {section}{\numberline {4}Architektura wieloagentowa}{3}{}%
+\contentsline {subsection}{\numberline {4.1}Weryfikacja bez API (lokalny korpus dowodów)}{4}{}%
+\contentsline {subsection}{\numberline {4.2}Wikipedia offline: zrzut i konwersja do korpusu}{4}{}%
+\contentsline {section}{\numberline {5}Kluczowe fragmenty implementacji}{5}{}%
+\contentsline {subsection}{\numberline {5.1}Uczenie (krok epoki)}{5}{}%
+\contentsline {subsection}{\numberline {5.2}Inferencja pojedynczego tekstu}{5}{}%
+\contentsline {subsection}{\numberline {5.3}ETL dla LIAR/LIAR2}{6}{}%
+\contentsline {section}{\numberline {6}Procedura Uczenia i Optymalizacja}{6}{}%
+\contentsline {section}{\numberline {7}Ewaluacja Eksperymentalna i Wyniki}{6}{}%
+\contentsline {subsection}{\numberline {7.1}Wariant v1: LabelNoise = 0.02, Overlap = 0.20, Spread = 1.00}{7}{}%
+\contentsline {subsection}{\numberline {7.2}Wariant v2: LabelNoise = 0.04, Overlap = 0.40, Spread = 1.00}{7}{}%
+\contentsline {subsection}{\numberline {7.3}Wariant v3: LabelNoise = 0.06, Overlap = 0.55, Spread = 1.20}{7}{}%
+\contentsline {section}{\numberline {8}Interfejs Użytkownika i Tryb Interaktywny}{7}{}%
+\contentsline {subsection}{\numberline {8.1}Źródła danych wejściowych}{7}{}%
+\contentsline {subsection}{\numberline {8.2}Przepływ informacji i decyzja}{8}{}%
+\contentsline {subsection}{\numberline {8.3}Uruchomienie}{9}{}%
+\contentsline {section}{\numberline {9}Skalowanie Treningu i Zewnętrzne Źródła Wiedzy}{12}{}%
+\contentsline {subsection}{\numberline {9.1}Strategia zwiększania skali}{12}{}%
+\contentsline {subsection}{\numberline {9.2}ETL i Wikipedia jako źródło treści referencyjnych}{13}{}%
+\contentsline {subsection}{\numberline {9.3}Format wejściowy i mapowanie etykiet}{13}{}%
+\contentsline {subsection}{\numberline {9.4}Dataset LIAR/LIAR2 (TSV lub CSV)}{14}{}%
+\contentsline {subsection}{\numberline {9.5}Model z embeddingami semantycznymi}{14}{}%
+\contentsline {subsection}{\numberline {9.6}Procedura treningu z Wikipedią i zbiorami fact-checkingowymi}{14}{}%
+\contentsline {subsection}{\numberline {9.7}Co jeszcze poprawia skuteczność}{15}{}%

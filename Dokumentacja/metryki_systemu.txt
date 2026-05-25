@@ -1,0 +1,32 @@
+[v1]
+Folder: v1_n02_o20_s10
+LabelNoise: 0.02
+Overlap: 0.20
+SpreadScale: 1.00
+Accuracy: 0.7500
+Precision: 0.7500
+Recall: 0.7582
+F1-Score: 0.7541
+ROC-AUC: 0.8365
+
+[v2]
+Folder: v2_n04_o40_s10
+LabelNoise: 0.04
+Overlap: 0.40
+SpreadScale: 1.00
+Accuracy: 0.6556
+Precision: 0.6420
+Recall: 0.6118
+F1-Score: 0.6265
+ROC-AUC: 0.7596
+
+[v3]
+Folder: v3_n06_o55_s12
+LabelNoise: 0.06
+Overlap: 0.55
+SpreadScale: 1.20
+Accuracy: 0.6389
+Precision: 0.6220
+Recall: 0.6000
+F1-Score: 0.6108
+ROC-AUC: 0.6951

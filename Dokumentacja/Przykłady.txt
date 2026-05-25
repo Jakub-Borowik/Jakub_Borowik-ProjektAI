@@ -1,0 +1,17 @@
+Fake:
+1. Rząd ogłosił obowiązkowy podatek od powietrza w miastach od przyszłego tygodnia.
+2. Naukowcy odkryli lek na starzenie się, dostępny tylko w aptekach sieciowych.
+3. Wprowadzono zakaz używania smartfonów po godz. 20:00 w całym kraju.
+True:
+1. W 2021 roku łazik NASA Perseverance wylądował na Marsie i rozpoczął misję badawczą.
+2. Polska jest członkiem Unii Europejskiej od 2004 roku.
+3. Sonda DART NASA w 2022 roku zmieniła trajektorię planetoidy Dimorphos w ramach testu obrony planetarnej.
+
+True:
+https://www.reuters.com/world/pope-leo-apologises-churchs-historic-role-slavery-2026-05-25/
+https://www.reuters.com/business/energy/oil-falls-more-than-4-us-iran-remain-odds-over-peace-deal-2026-05-24/
+https://www.reuters.com/world/europe/russia-says-magnetic-mines-found-tanker-ust-luga-port-2026-05-25/
+Fake:
+https://theonion.com/openai-announces-construction-of-new-data-center-on-top-of-sick-child/
+https://theonion.com/trump-requests-1-2-trillion-to-have/
+https://theonion.com/squirrel-unaware-he-embroiled-in-months-long-feud-with-homeowner/

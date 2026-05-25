@@ -1,0 +1,454 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[polski]{babel}
+\usepackage{geometry}
+\geometry{a4paper, margin=2.5cm}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{booktabs}
+
+\lstset{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    captionpos=b,
+    keywordstyle=\color{blue},
+    stringstyle=\color{red},
+    commentstyle=\color{gray}
+}
+
+\begin{document}
+
+% --- LOGO UCZELNI ---
+\begin{center}
+    \includegraphics[width=0.4\textwidth]{Wydział.png} 
+\end{center}
+
+% --- STRONA 1: TYTUŁOWA W FORMIE TABELI ---
+\begin{table}[h!]
+    \centering
+    \renewcommand{\arraystretch}{1.5}
+    \begin{tabularx}{\textwidth}{|>{\bfseries}l|X|}
+        \hline
+        Nazwa uczelni & Politechnika Bydgoska \\ \hline
+        Wydział & Wydział Telekomunikacji, Informatyki i Elektrotechniki \\ \hline
+        Przedmiot & Projekt AI \\ \hline
+        Tytuł projektu & Projekt i implementacja systemu automatycznej detekcji dezinformacji w tekstach cyfrowych z wykorzystaniem wielowarstwowych sieci neuronowych w środowisku PyTorch \\ \hline
+        Autor & Jakub Borowik \\ \hline
+        Data & \today \\ \hline
+        Prowadzący & Tomasz Talaśka \\ \hline
+    \end{tabularx}
+\end{table}
+
+\newpage
+
+% --- STRONA 2: ROZDZIAŁY ---
+
+\tableofcontents
+\newpage
+
+\section{Wstęp i Cel Projektu}
+Celem niniejszego projektu inżynierskiego jest zaprojektowanie, implementacja oraz ewaluacja hybrydowego systemu informatycznego przeznaczonego do automatycznej detekcji dezinformacji i komunikatów typu \textit{fake news}. W obliczu dynamicznego rozwoju technik inżynierii społecznej oraz masowej dystrybucji niezweryfikowanych informacji w sieciach teleinformatycznych, tradycyjne metody klasyfikacji okazują się niewystarczające. 
+
+Niniejsze rozwiązanie łączy paradygmat systemów wieloagentowych (MAS -- \textit{Multi-Agent Systems}) z klasycznym uczeniem maszynowym opartym na głębokich sieciach neuronowych zaimplementowanych w środowisku \textbf{PyTorch}. Warstwa agentowa została zrealizowana w formie modułów \textit{Fetcher/Analyzer/Arbiter}, które spinają pobranie treści, ekstrakcję cech i decyzję końcową.
+
+\section{Specyfikacja Danych i Cech Lingwistycznych}
+System realizuje binarną klasyfikację informacji (0 = Prawda, 1 = Fake News) na podstawie czterech numerycznych cech lingwistycznych, obliczanych z tekstów cyfrowych:
+\begin{itemize}
+    \item $C_1$ -- długość tekstu (liczba słów),
+    \item $C_2$ -- zagęszczenie interpunkcji afektywnej (\(\frac{\# ! + \# ?}{\text{dlugosc}}\)),
+    \item $C_3$ -- wskaźnik kapitalizacji (udział wielkich liter),
+    \item $C_4$ -- wskaźnik różnorodności leksykalnej TTR (\textit{Type-Token Ratio}).
+\end{itemize}
+Zbiór danych został wygenerowany syntetycznie (1200 rekordów, idealny balans 50/50) z kontrolowanym szumem Gaussa, aby uzyskać realistyczne rozkłady statystyczne.
+
+\section{Architektura Sieci Neuronowej}
+Rdzeń systemu stanowi głęboka sieć MLP (\textit{Deep Multilayer Perceptron}) o trzech warstwach ukrytych, z aktywacją GeLU, normalizacją BatchNorm1d i regularyzacją Dropout (p=0.3). Wejście modelu opisuje wektor cech:
+\begin{equation}
+    X = [C_1, C_2, C_3, C_4]^T
+\end{equation}
+Transformacje wewnątrz sieci realizują operatory:
+\begin{equation}
+    H^{(l)} = \phi\big(\text{BN}(W^{(l)} H^{(l-1)} + b^{(l)})\big)
+\end{equation}
+gdzie \(\phi\) oznacza funkcję aktywacji GeLU. Wyjście modelu jest logitem, a funkcja sigmoidalna stosowana jest na etapie wnioskowania w celu uzyskania prawdopodobieństwa klasy.
+
+\section{Architektura wieloagentowa}
+Warstwa agentowa upraszcza przepływ informacji pomiędzy wejściem użytkownika a klasyfikatorem. Zastosowano trzy agenty:
+\begin{itemize}
+    \item \textbf{Fetcher}: pobiera i normalizuje tekst z URL, pliku lub surowego wejścia.
+    \item \textbf{Analyzer}: przygotowuje cechy/embeddingi i uruchamia model MLP.
+    \item \textbf{Arbiter}: łączy wynik modelu z prostymi regułami jakości treści i zwraca decyzję końcową.
+\end{itemize}
+Agentów spina prosty orkiestrator, dzięki czemu tryb agentowy może być uruchomiony z CLI bez wpływu na GUI.
+
+\subsection{Weryfikacja bez API (lokalny korpus dowodów)}
+System może działać bez żadnych zewnętrznych API, korzystając z lokalnego korpusu dowodów zapisanych w \texttt{JSONL}. W praktyce jest to zbiór plików \texttt{*.jsonl} w katalogu \texttt{data/evidence} (np. LIAR2 + Wikipedia offline). Weryfikator wyszukuje najbardziej podobne fragmenty za pomocą TF-IDF i na tej podstawie wzmacnia lub osłabia ocenę modelu. Pokrycie wiedzy zależy od tego, co znajduje się w lokalnym korpusie.
+Domyślnie weryfikator korzysta z katalogu \texttt{data/evidence}, do którego można dołączyć zarówno LIAR2, jak i lokalnie zbudowany korpus Wikipedii.
+Dostęp do dumpów Wikipedii nie jest wymagany do uruchomienia systemu; w przypadku braku lokalnego korpusu weryfikator jest pomijany, a decyzja opiera się wyłącznie na modelu.
+Jeżeli weryfikator znajdzie dowody o \texttt{support\_true} \(\ge 0.80\) oraz \texttt{score} \(\ge 0.25\), decyzja zostaje wymuszona na \textit{TRUE} (reguła twarda dla silnych dopasowań z Wikipedii).
+Analogicznie, gdy \texttt{support\_true} \(\le 0.20\) i \texttt{score} \(\ge 0.25\), decyzja zostaje wymuszona na \textit{FAKE}.
+
+\subsection{Wikipedia offline: zrzut i konwersja do korpusu}
+Najbardziej niezależną i optymalną metodą (bez API) jest użycie oficjalnego zrzutu XML z Wikimedia, przetwarzanego strumieniowo. Pliki są duże (kilka--kilkadziesiąt GB), dlatego zalecane jest przetwarzanie z limitem \texttt{--wiki-max-docs}.
+
+\textbf{Pobranie zrzutu (PowerShell, przykład PL/EN):}
+\begin{verbatim}
+mkdir data\wiki-dumps
+curl -L -o data\wiki-dumps\plwiki-latest-pages-articles.xml.bz2 \
+    https://dumps.wikimedia.org/plwiki/latest/plwiki-latest-pages-articles.xml.bz2
+curl -L -o data\wiki-dumps\enwiki-latest-pages-articles.xml.bz2 \
+    https://dumps.wikimedia.org/enwiki/latest/enwiki-latest-pages-articles.xml.bz2
+\end{verbatim}
+
+\textbf{Budowa korpusu offline (JSONL) z dumpa:}
+\begin{verbatim}
+python main.py --mode wiki_corpus \
+    --wiki-dump data/wiki-dumps/plwiki-latest-pages-articles.xml.bz2 \
+    --wiki-out data/evidence --wiki-prefix wiki_pl --wiki-max-docs 200000
+\end{verbatim}
+Po wykonaniu polecenia w \texttt{data/evidence} pojawią się pliki \texttt{wiki\_pl\_train.jsonl}, \texttt{wiki\_pl\_val.jsonl}, \texttt{wiki\_pl\_test.jsonl}.
+
+\begin{lstlisting}[language=Python,caption={Interfejs agentów i orkiestratora}]
+@dataclass
+class SourceInput:
+    kind: str
+    payload: str
+
+class SourceFetcher:
+    def run(self, source: SourceInput) -> FetchResult:
+        ...
+
+class ContentAnalyzer:
+    def run(self, text: str, model_tag: str) -> AnalysisResult:
+        ...
+
+class DecisionArbiter:
+    def run(self, text: str, analysis: AnalysisResult) -> ArbitrationResult:
+        ...
+
+class AgentOrchestrator:
+    def run(self, source: SourceInput, model_tag: str) -> OrchestrationResult:
+        ...
+\end{lstlisting}
+
+\section{Kluczowe fragmenty implementacji}
+\subsection{Uczenie (krok epoki)}
+\begin{lstlisting}[language=Python,caption={Pojedyncza epoka treningu/walidacji}]
+def run_epoch(model, loader, criterion, optimizer=None, scaler=None):
+    is_train = optimizer is not None
+    model.train() if is_train else model.eval()
+    for xb, yb in loader:
+        if is_train:
+            optimizer.zero_grad(set_to_none=True)
+            with torch.amp.autocast("cuda"):
+                logits = model(xb)
+                loss = criterion(logits, yb)
+            scaler.scale(loss).backward()
+            scaler.step(optimizer)
+            scaler.update()
+        else:
+            with torch.no_grad():
+                logits = model(xb)
+                loss = criterion(logits, yb)
+        ...
+\end{lstlisting}
+
+\subsection{Inferencja pojedynczego tekstu}
+\begin{lstlisting}[language=Python,caption={Predykcja z użyciem cech lub embeddingów}]
+def predict_text(text, bundle, device, embedder_cache=None):
+    if bundle.feature_type == "embedding":
+        emb = embedder.encode([text], convert_to_numpy=True)
+        features = emb[0].astype(np.float32)
+        features_norm = normalize_features(features, bundle.mean, bundle.std)
+    else:
+        features = compute_features_from_text(text)
+        features_norm = normalize_features(features, bundle.mean, bundle.std)
+    x = torch.tensor(features_norm.reshape(1, -1), dtype=torch.float32, device=device)
+    with torch.no_grad():
+        prob_fake = torch.sigmoid(bundle.model(x)).item()
+    return prob_fake
+\end{lstlisting}
+
+\subsection{ETL dla LIAR/LIAR2}
+\begin{lstlisting}[language=Python,caption={Wczytanie i zapis JSONL dla LIAR/LIAR2}]
+def load_liar_tsv(path):
+    with path.open("r", encoding="utf-8") as handle:
+        reader = csv.reader(handle, delimiter="\t")
+        for row in reader:
+            if len(row) < len(LIAR_COLUMNS):
+                continue
+            record = {LIAR_COLUMNS[i]: row[i].strip() for i in range(len(LIAR_COLUMNS))}
+            ...
+
+def build_liar_dataset(train_path, val_path, test_path, label_map, min_chars, text_field, label_field, out_dir):
+    train_samples = load_liar_samples(train_path, label_map, min_chars, text_field, label_field)
+    ...
+    write_jsonl(out_dir / "train.jsonl", to_records(train_samples, "train"))
+\end{lstlisting}
+
+\section{Procedura Uczenia i Optymalizacja}
+Zbiór podzielono w proporcji 70\%/15\%/15\% (trening/walidacja/test). Uczenie przeprowadzono przez 200 epok z użyciem optymalizatora AdamW (\(\text{weight\_decay} = 10^{-4}\)) oraz harmonogramu CosineAnnealingLR. Funkcją straty była \textit{Binary Cross-Entropy with Logits}:
+\begin{equation}
+    \mathcal{L} = -\frac{1}{N} \sum_{i=1}^{N} \left[ y_i \log(\sigma(z_i)) + (1 - y_i) \log(1 - \sigma(z_i)) \right]
+\end{equation}
+Trening wykonywano na GPU NVIDIA RTX 5070 z pełną akceleracją CUDA.
+
+\section{Ewaluacja Eksperymentalna i Wyniki}
+Wyniki testowe potwierdzają wysoką, lecz nieidealną separację klas w przestrzeni cech syntetycznych. W celu pełnej prezentacji możliwości systemu wykonano trzy warianty eksperymentu, różnione poziomem szumu etykiet, stopniem nakładania rozkładów oraz skalą rozproszenia cech. Zbiorcze zestawienie metryk przedstawiono w tabeli \ref{tab:variants}, a wizualizacje diagnostyczne zaprezentowano w podrozdziałach \ref{subsec:v1}--\ref{subsec:v3}.
+
+\begin{table}[h!]
+    \centering
+    \small
+    \caption{Porównanie wariantów szumu i nakładania klas na zbiorze testowym.}
+    \label{tab:variants}
+    \begin{tabular}{l c c c c c c c c}
+        \toprule
+        Wariant & LabelNoise & Overlap & Spread & Acc & Prec & Rec & F1 & ROC-AUC \\
+        \midrule
+        v1 & 0.02 & 0.20 & 1.00 & 0.7500 & 0.7500 & 0.7582 & 0.7541 & 0.8365 \\
+        v2 & 0.04 & 0.40 & 1.00 & 0.6556 & 0.6420 & 0.6118 & 0.6265 & 0.7596 \\
+        v3 & 0.06 & 0.55 & 1.20 & 0.6389 & 0.6220 & 0.6000 & 0.6108 & 0.6951 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Wariant v1: LabelNoise = 0.02, Overlap = 0.20, Spread = 1.00}
+\label{subsec:v1}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/v1_n02_o20_s10/1_learning_curves.png}
+    \caption{Krzywe uczenia dla wariantu v1: przebieg funkcji straty i dokładności.}
+    \label{fig:v1_learning}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/v1_n02_o20_s10/2_confusion_matrix.png}
+    \caption{Macierz pomyłek dla wariantu v1 (wartości bezwzględne i procentowe).}
+    \label{fig:v1_cm}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/v1_n02_o20_s10/3_roc_pr_curves.png}
+    \caption{Krzywe ROC i Precision-Recall dla wariantu v1.}
+    \label{fig:v1_roc_pr}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/v1_n02_o20_s10/4_feature_space_pca.png}
+    \caption{Rzutowanie PCA dla wariantu v1 z rozróżnieniem klas.}
+    \label{fig:v1_pca}
+\end{figure}
+
+\subsection{Wariant v2: LabelNoise = 0.04, Overlap = 0.40, Spread = 1.00}
+\label{subsec:v2}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/v2_n04_o40_s10/1_learning_curves.png}
+    \caption{Krzywe uczenia dla wariantu v2: przebieg funkcji straty i dokładności.}
+    \label{fig:v2_learning}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/v2_n04_o40_s10/2_confusion_matrix.png}
+    \caption{Macierz pomyłek dla wariantu v2 (wartości bezwzględne i procentowe).}
+    \label{fig:v2_cm}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/v2_n04_o40_s10/3_roc_pr_curves.png}
+    \caption{Krzywe ROC i Precision-Recall dla wariantu v2.}
+    \label{fig:v2_roc_pr}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/v2_n04_o40_s10/4_feature_space_pca.png}
+    \caption{Rzutowanie PCA dla wariantu v2 z rozróżnieniem klas.}
+    \label{fig:v2_pca}
+\end{figure}
+
+\subsection{Wariant v3: LabelNoise = 0.06, Overlap = 0.55, Spread = 1.20}
+\label{subsec:v3}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/v3_n06_o55_s12/1_learning_curves.png}
+    \caption{Krzywe uczenia dla wariantu v3: przebieg funkcji straty i dokładności.}
+    \label{fig:v3_learning}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/v3_n06_o55_s12/2_confusion_matrix.png}
+    \caption{Macierz pomyłek dla wariantu v3 (wartości bezwzględne i procentowe).}
+    \label{fig:v3_cm}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/v3_n06_o55_s12/3_roc_pr_curves.png}
+    \caption{Krzywe ROC i Precision-Recall dla wariantu v3.}
+    \label{fig:v3_roc_pr}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/v3_n06_o55_s12/4_feature_space_pca.png}
+    \caption{Rzutowanie PCA dla wariantu v3 z rozróżnieniem klas.}
+    \label{fig:v3_pca}
+\end{figure}
+
+\section{Interfejs Użytkownika i Tryb Interaktywny}
+System rozszerzono o graficzny interfejs użytkownika, który umożliwia wprowadzanie treści w dwóch kanałach: tekst oraz adres URL. Interfejs udostępnia również wybór wariantu modelu (np. v1--v3 oraz liar2), co pozwala porównać zachowanie klasyfikatora przy różnych poziomach szumu, nakładania klas oraz danych treningowych. W zakładce URL pozostawiono jedynie pole wejściowe na adres, bez dodatkowych pól do wklejania treści.
+
+\subsection{Źródła danych wejściowych}
+\begin{itemize}
+    \item \textbf{Tekst:} bezpośrednie wklejenie treści artykułu do pola edycyjnego.
+    \item \textbf{URL:} pobranie kodu HTML, filtracja treści i ekstrakcja tekstu właściwego.
+\end{itemize}
+
+\subsection{Przepływ informacji i decyzja}
+Zebrana treść jest standaryzowana do postaci czterech cech lingwistycznych $C_1$--$C_4$ lub (w trybie rozszerzonym) do wektora embeddingu semantycznego, a następnie normalizowana z użyciem statystyk wyuczonych na zbiorze treningowym. Model zwraca etykietę binarną, a wynik prezentowany jest użytkownikowi w czasie rzeczywistym wraz z krótkim uzasadnieniem (\texttt{Rationale}).
+W trybie GUI, podczas kliknięcia przycisku sprawdzania, uruchamiane jest dodatkowo lokalne wyszukiwanie dowodów w katalogu \texttt{data/evidence}. Wynik dowodów (support\_true oraz score) wpływa na finalną decyzję arbitra i jest prezentowany w polu \texttt{Evidence}.
+
+\subsection{Uruchomienie}
+Tryb treningowy i generowanie raportów uruchamiane jest poleceniem:
+\begin{verbatim}
+python main.py --mode train
+\end{verbatim}
+Budowa korpusu danych z Wikipedii i zewnętrznych zbiorów etykietowanych:
+\begin{verbatim}
+python main.py --mode etl --wiki-lang pl,en --wiki-pages 1000 \
+    --input Kod_Zrodlowy/Datasets/liar2-main/liar2/train.csv \
+    --text-field statement --label-field label \
+    --label-map Kod_Zrodlowy/Datasets/label_map.json
+\end{verbatim}
+ETL dla zestawu LIAR2 (train/valid/test CSV z naglowkiem):
+\begin{verbatim}
+python main.py --mode etl_liar --liar-dir Kod_Zrodlowy/Datasets/liar2-main/liar2 \
+    --liar-train train.csv --liar-valid valid.csv --liar-test test.csv \
+    --text-field statement --label-field label --dataset-dir data/evidence
+\end{verbatim}
+Trening modelu z embeddingami semantycznymi:
+\begin{verbatim}
+python main.py --mode train_embed --dataset-dir data/processed \
+    --embedder sentence-transformers/all-MiniLM-L6-v2
+\end{verbatim}
+Trening embeddingowy bezposrednio na LIAR/LIAR2:
+\begin{verbatim}
+python main.py --mode train_liar --liar-dir Kod_Zrodlowy/Datasets/liar2-main/liar2 \
+    --dataset-dir data/processed --text-field statement --label-field label \
+    --embedder sentence-transformers/all-MiniLM-L6-v2 --embed-tag liar2
+\end{verbatim}
+Tryb agentowy z wejściem URL lub tekstem:
+\begin{verbatim}
+python main.py --mode agent --agent-type url --agent-input "https://example.com" \
+    --agent-tag v1 --agent-threshold 0.5
+\end{verbatim}
+Tryb agentowy z lokalnym weryfikatorem (bez API):
+\begin{verbatim}
+python main.py --mode agent --agent-type text --agent-input "Gordon Ramsay is from the UK" \
+    --agent-tag liar2 --agent-verify --evidence-dir data/evidence
+\end{verbatim}
+Tryb interaktywny GUI uruchamiany jest poleceniem:
+\begin{verbatim}
+python main.py --mode gui
+\end{verbatim}
+Wagi modeli oraz parametry normalizacji zapisywane są w katalogu \texttt{Kod\_Zrodlowy/artifacts}.
+
+\section{Skalowanie Treningu i Zewnętrzne Źródła Wiedzy}
+Aby podnieść jakość predykcji, konieczne jest przejście z danych syntetycznych do dużych, rzeczywistych zbiorów tekstów z etykietami prawda/fałsz. W praktyce oznacza to przygotowanie korpusu uczącego zawierającego zweryfikowane przykłady dezinformacji oraz rzetelnych informacji. Wikipedia może służyć jako źródło tekstów referencyjnych, ale sama w sobie nie dostarcza etykiet \textit{fake/true}. Dlatego rekomendowane jest połączenie danych z serwisów fact-checkingowych i archiwów dezinformacyjnych z treściami źródłowymi.
+
+\subsection{Strategia zwiększania skali}
+\begin{itemize}
+    \item Zbieranie dużej liczby przykładów (dziesiątki tysięcy) z publicznych zestawów danych oraz repozytoriów fact-checkingowych.
+    \item Budowa procesu ETL: pobranie tekstu, czyszczenie, normalizacja i ekstrakcja cech lingwistycznych.
+    \item Walidacja jakości etykiet i balans klas dla stabilnej konwergencji.
+    \item Rozszerzenie cech o sygnały semantyczne (np. embeddingi) i porównanie wyników z modelem bazowym.
+\end{itemize}
+
+\subsection{ETL i Wikipedia jako źródło treści referencyjnych}
+Proces ETL tworzy zunifikowany zbiór danych w formacie \texttt{JSONL} z podziałem \texttt{train/val/test} w katalogu \texttt{data/processed}. Treści Wikipedii są traktowane jako przykłady klasy \textit{TRUE}, natomiast teksty z zewnętrznych zbiorów fact-checkingowych dostarczają etykiet \textit{FAKE}. Mapowanie etykiet można skonfigurować plikiem \texttt{label\_map.json}.
+
+\subsection{Format wejściowy i mapowanie etykiet}
+ETL obsługuje formaty \texttt{JSONL}, \texttt{JSON}, \texttt{CSV} i \texttt{TSV}. Wymagane są pola tekstu oraz etykiety, które wskazuje się parametrami \texttt{--text-field} i \texttt{--label-field}. Mapowanie etykiet do klas 0/1 można nadpisać przez \texttt{--label-map}. Proces wymaga obecności obu klas, dlatego konieczne jest dostarczenie przykładów \textit{FAKE} w danych etykietowanych.
+
+\subsection{Dataset LIAR/LIAR2 (TSV lub CSV)}
+Zestaw LIAR bywa dostępny w trzech plikach \texttt{train.tsv}, \texttt{valid.tsv}, \texttt{test.tsv} bez nagłówków. Każdy rekord zawiera 14 pól, m.in. \texttt{label} oraz \texttt{statement}. W praktyce używane są pierwsze kolumny:\ \texttt{id}, \texttt{label}, \texttt{statement}, \texttt{subject}, \texttt{speaker}, \texttt{speaker\_job\_title}, \texttt{state\_info}, \texttt{party\_affiliation}, \texttt{barely\_true\_counts}, \texttt{false\_counts}, \texttt{half\_true\_counts}, \texttt{mostly\_true\_counts}, \texttt{pants\_on\_fire\_counts}, \texttt{context}.
+W repozytorium znajduje sie wariant LIAR2 w formacie \texttt{CSV} z naglowkiem (katalog \texttt{Kod\_Zrodlowy/Datasets/liar2-main/liar2}), gdzie pola \texttt{label} i \texttt{statement} sa nazwane wprost i mozna je wskazac parametrami \texttt{--label-field} oraz \texttt{--text-field}.
+Domyślne mapowanie etykiet do klas binarnych wygląda następująco:
+\begin{verbatim}
+true -> 0
+mostly-true -> 0
+half-true -> 1
+barely-true -> 1
+false -> 1
+pants-fire / pants on fire -> 1
+\end{verbatim}
+
+\subsection{Model z embeddingami semantycznymi}
+W trybie embeddingów tekst jest kodowany przez \textit{sentence-transformers} (np. \texttt{all-MiniLM-L6-v2}) do wektora semantycznego, który następnie klasyfikowany jest przez MLP. Metryki z tego trybu zapisywane są w pliku \texttt{metryki\_embedding\_<tag>.txt}, a wykresy diagnostyczne w katalogu \texttt{Dokumentacja/figures/embed\_<tag>}.
+
+\subsection{Procedura treningu z Wikipedią i zbiorami fact-checkingowymi}
+Rekomendowana procedura uczenia z wykorzystaniem Wikipedii i danych fact-checkingowych składa się z trzech kroków:
+\begin{itemize}
+        \item \textbf{Krok 1:} przygotowanie danych wejściowych (np. LIAR/FakeNewsNet) i mapowanie etykiet do klas 0/1.
+        \item \textbf{Krok 2:} uruchomienie ETL z Wikipedią jako źródłem \textit{TRUE} oraz zbiorami etykietowanymi jako \textit{FAKE}.
+        \item \textbf{Krok 3:} trening modelu embeddingowego oraz zapis artefaktów do GUI.
+\end{itemize}
+
+Przykładowe mapowanie etykiet dla zbioru LIAR (\texttt{label\_map.json}):
+\begin{verbatim}
+{
+    "true": 0,
+    "mostly-true": 0,
+    "half-true": 1,
+    "barely-true": 1,
+    "false": 1,
+    "pants-fire": 1,
+    "pants on fire": 1,
+    "5": 0,
+    "4": 0,
+    "3": 1,
+    "2": 1,
+    "1": 1,
+    "0": 1
+}
+\end{verbatim}
+
+Przykladowe uruchomienie ETL dla LIAR2 (CSV):
+\begin{verbatim}
+python main.py --mode etl_liar --liar-dir Kod_Zrodlowy/Datasets/liar2-main/liar2 \
+    --liar-train train.csv --liar-valid valid.csv --liar-test test.csv \
+    --text-field statement --label-field label \
+    --label-map Kod_Zrodlowy/Datasets/label_map.json
+\end{verbatim}
+
+Trening embeddingowy z modelem wielojęzycznym:
+\begin{verbatim}
+python main.py --mode train_embed --dataset-dir data/processed \
+    --embedder sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 \
+    --epochs 200 --batch-size 32 --embed-tag wiki_fact
+\end{verbatim}
+
+\subsection{Co jeszcze poprawia skuteczność}
+\begin{itemize}
+        \item Zwiększenie skali danych (dziesiątki tysięcy rekordów) i balans klas w zbiorze treningowym.
+        \item Lepsze etykiety: integracja wielu źródeł fact-checkingowych oraz weryfikacja jakości danych.
+        \item Wzbogacenie cech: łączenie embeddingów z cechami stylometrycznymi i metadanymi źródła.
+        \item Kalibracja progu decyzyjnego (np. 0.5 \(\pm 0.1\)) dla minimalizacji błędów krytycznych.
+        \item Walidacja krzyżowa i wczesne zatrzymanie (early stopping) dla kontroli przeuczenia.
+        \item Ewentualny fine-tuning modelu transformerowego na domenowych danych językowych.
+\end{itemize}
+
+\end{document}

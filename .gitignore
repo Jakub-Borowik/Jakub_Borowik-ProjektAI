@@ -216,3 +216,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Wikipedia dumps (offline)
+data/wiki-dumps/
+*.xml
+*.bz2
+*.gz
+data/evidence/
